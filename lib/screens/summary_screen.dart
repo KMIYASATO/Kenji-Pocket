@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../design_system.dart';
 import '../models.dart';
 import '../utils.dart';
 import '../widgets/bar_chart.dart';
@@ -52,127 +53,104 @@ class SummaryScreen extends StatelessWidget {
       ..sort((a, b) => b.value.compareTo(a.value));
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 96),
+      padding: kpPagePadding,
       children: [
         Row(
           children: [
-            const Expanded(
-              child: Text(
-                'Resumen',
-                style: TextStyle(
-                  fontSize: 28,
-                  fontWeight: FontWeight.w900,
-                  color: Color(0xFF1F2937),
-                ),
-              ),
-            ),
+            const Expanded(child: Text('Resumen', style: KpText.title)),
             PeriodSelector(period: period, onChanged: onPeriodChanged),
           ],
         ),
-        const SizedBox(height: 18),
+        const SizedBox(height: KpSpace.x3),
         Container(
-          padding: const EdgeInsets.all(20),
-          decoration: BoxDecoration(
-            color: const Color(0xFFF3F4F6),
-            borderRadius: BorderRadius.circular(24),
-          ),
+          padding: const EdgeInsets.all(KpSpace.x2),
+          decoration: kpSurface(color: KpColors.surface),
           child: Row(
             children: [
               Expanded(
                 child: _SummaryMetric(
                   label: 'Ingresos',
+                  icon: Icons.trending_up_rounded,
                   value: income,
-                  color: const Color(0xFF10B981),
+                  color: KpColors.success,
                   symbol: settings.currencySymbol,
                 ),
               ),
+              const SizedBox(width: KpSpace.x1),
               Expanded(
                 child: _SummaryMetric(
                   label: 'Gastos',
+                  icon: Icons.trending_down_rounded,
                   value: expense,
-                  color: const Color(0xFFEF4444),
+                  color: KpColors.danger,
                   symbol: settings.currencySymbol,
                 ),
               ),
+              const SizedBox(width: KpSpace.x1),
               Expanded(
                 child: _SummaryMetric(
                   label: 'Balance',
+                  icon: Icons.account_balance_wallet_rounded,
                   value: balance,
-                  color: balance >= 0
-                      ? const Color(0xFF10B981)
-                      : const Color(0xFFEF4444),
+                  color: balance >= 0 ? KpColors.success : KpColors.danger,
                   symbol: settings.currencySymbol,
                 ),
               ),
             ],
           ),
         ),
-        const SizedBox(height: 22),
-        const Text(
-          'Últimos 6 meses',
-          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
-        ),
-        const SizedBox(height: 10),
+        const SizedBox(height: KpSpace.x3),
+        const KpSectionHeader(title: 'Últimos 6 meses'),
+        const SizedBox(height: KpSpace.x2),
         Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(22),
-            border: Border.all(color: const Color(0xFFE5E7EB)),
-          ),
+          padding: const EdgeInsets.all(KpSpace.x2),
+          decoration: kpSurface(),
           child: Column(
             children: [
               const Row(
                 children: [
-                  _Legend(color: Color(0xFF10B981), label: 'Ingresos'),
-                  SizedBox(width: 16),
-                  _Legend(color: Color(0xFFEF4444), label: 'Gastos'),
+                  _Legend(color: KpColors.success, label: 'Ingresos'),
+                  SizedBox(width: KpSpace.x2),
+                  _Legend(color: KpColors.danger, label: 'Gastos'),
                 ],
               ),
               MonthlyBarChart(data: chartData),
             ],
           ),
         ),
-        const SizedBox(height: 22),
-        const Text(
-          'Top gastos del periodo',
-          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
-        ),
-        const SizedBox(height: 10),
+        const SizedBox(height: KpSpace.x3),
+        const KpSectionHeader(title: 'Top gastos'),
+        const SizedBox(height: KpSpace.x2),
         if (topCategories.isEmpty)
-          const Text(
-            'Aún no hay gastos registrados para este mes.',
-            style: TextStyle(color: Color(0xFF94A3B8)),
+          Container(
+            padding: const EdgeInsets.all(KpSpace.x3),
+            decoration: kpSurface(color: KpColors.surfaceVariant),
+            child: const Text(
+              'Aún no hay gastos registrados este mes.',
+              style: KpText.secondary,
+              textAlign: TextAlign.center,
+            ),
           )
         else
           ...topCategories.take(3).map((entry) {
             final category = categoryById(categories, entry.key);
             final percent = expense == 0 ? 0 : (entry.value / expense) * 100;
             return Container(
-              margin: const EdgeInsets.only(bottom: 10),
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                border: Border.all(color: const Color(0xFFE5E7EB)),
-                borderRadius: BorderRadius.circular(18),
-              ),
+              margin: const EdgeInsets.only(bottom: KpSpace.x1),
+              padding: const EdgeInsets.all(KpSpace.x2),
+              decoration: kpSurface(radius: KpRadius.md),
               child: Row(
                 children: [
                   CategoryBadge(category: category, size: 40),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: KpSpace.x2),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          category.name,
-                          style: const TextStyle(fontWeight: FontWeight.w800),
-                        ),
+                        Text(category.name, style: KpText.bodyStrong),
                         Text(
                           '${percent.toStringAsFixed(1)}% del total',
-                          style: const TextStyle(
-                            color: Color(0xFF94A3B8),
-                            fontSize: 12,
-                          ),
+                          style: KpText.label,
                         ),
                       ],
                     ),
@@ -193,12 +171,14 @@ class SummaryScreen extends StatelessWidget {
 class _SummaryMetric extends StatelessWidget {
   const _SummaryMetric({
     required this.label,
+    required this.icon,
     required this.value,
     required this.color,
     required this.symbol,
   });
 
   final String label;
+  final IconData icon;
   final double value;
   final Color color;
   final String symbol;
@@ -208,11 +188,18 @@ class _SummaryMetric extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          label,
-          style: const TextStyle(color: Color(0xFF94A3B8), fontSize: 12),
+        Container(
+          width: 34,
+          height: 34,
+          decoration: BoxDecoration(
+            color: color.withValues(alpha: 0.12),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Icon(icon, color: color, size: 18),
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: KpSpace.x1),
+        Text(label, style: KpText.label),
+        const SizedBox(height: 4),
         Text(
           formatMoney(symbol, value),
           overflow: TextOverflow.ellipsis,
@@ -240,10 +227,7 @@ class _Legend extends StatelessWidget {
           decoration: BoxDecoration(color: color, shape: BoxShape.circle),
         ),
         const SizedBox(width: 6),
-        Text(
-          label,
-          style: const TextStyle(fontSize: 12, color: Color(0xFF94A3B8)),
-        ),
+        Text(label, style: KpText.label),
       ],
     );
   }

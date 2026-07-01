@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../design_system.dart';
 import '../utils.dart';
 
 class MonthlyBarData {
@@ -44,25 +45,16 @@ class MonthlyBarChart extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.center,
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
-                      _Bar(
-                        height: incomeHeight,
-                        color: const Color(0xFF10B981),
-                      ),
+                      _Bar(height: incomeHeight, color: KpColors.success),
                       const SizedBox(width: 5),
-                      _Bar(
-                        height: expenseHeight,
-                        color: const Color(0xFFEF4444),
-                      ),
+                      _Bar(height: expenseHeight, color: KpColors.danger),
                     ],
                   ),
                 ),
                 const SizedBox(height: 12),
                 Text(
                   shortMonthNames[item.month.month - 1],
-                  style: const TextStyle(
-                    color: Color(0xFF94A3B8),
-                    fontSize: 12,
-                  ),
+                  style: const TextStyle(color: KpColors.subtle, fontSize: 12),
                 ),
               ],
             ),

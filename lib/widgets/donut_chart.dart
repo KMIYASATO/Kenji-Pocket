@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../design_system.dart';
 import '../models.dart';
 import '../utils.dart';
 
@@ -39,20 +40,15 @@ class DonutChart extends StatelessWidget {
           Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Text(
-                'Gastos',
-                style: TextStyle(
-                  color: Color(0xFF94A3B8),
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
+              const Text('Gastos', style: KpText.label),
               const SizedBox(height: 4),
               Text(
                 formatMoney(currencySymbol, total),
                 style: const TextStyle(
-                  color: Color(0xFF1F2937),
+                  color: KpColors.ink,
                   fontSize: 26,
                   fontWeight: FontWeight.w900,
+                  letterSpacing: -0.6,
                 ),
               ),
             ],
@@ -78,7 +74,7 @@ class _DonutPainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = 32
       ..strokeCap = StrokeCap.round
-      ..color = const Color(0xFFE5E7EB);
+      ..color = KpColors.surfaceVariant;
     canvas.drawCircle(center, radius, background);
 
     if (total <= 0 || segments.isEmpty) return;

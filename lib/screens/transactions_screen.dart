@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../design_system.dart';
 import '../models.dart';
 import '../utils.dart';
 import '../widgets/category_badge.dart';
@@ -47,9 +48,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Eliminar movimiento'),
-        content: const Text(
-          'Esta acción elimina el registro solo de este dispositivo.',
-        ),
+        content: const Text('Se borrará de este dispositivo.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
@@ -57,6 +56,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
+            style: FilledButton.styleFrom(backgroundColor: KpColors.danger),
             child: const Text('Eliminar'),
           ),
         ],
@@ -102,43 +102,38 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
         : categoryById(widget.categories, widget.categoryFilterId!);
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 96),
+      padding: kpPagePadding,
       children: [
         Row(
           children: [
-            const Expanded(
-              child: Text(
-                'Transacciones',
-                style: TextStyle(
-                  fontSize: 28,
-                  fontWeight: FontWeight.w900,
-                  color: Color(0xFF1F2937),
-                ),
-              ),
-            ),
+            const Expanded(child: Text('Transacciones', style: KpText.title)),
             PeriodSelector(
               period: widget.period,
               onChanged: widget.onPeriodChanged,
             ),
           ],
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: KpSpace.x2),
         TextField(
           controller: _searchController,
           onChanged: (_) => setState(() {}),
           decoration: InputDecoration(
             prefixIcon: const Icon(Icons.search_rounded),
-            hintText: 'Buscar nota o categoría',
-            filled: true,
-            fillColor: const Color(0xFFF3F4F6),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(18),
-              borderSide: BorderSide.none,
-            ),
+            hintText: 'Buscar',
+            suffixIcon: query.isEmpty
+                ? null
+                : IconButton(
+                    tooltip: 'Limpiar búsqueda',
+                    onPressed: () {
+                      _searchController.clear();
+                      setState(() {});
+                    },
+                    icon: const Icon(Icons.close_rounded),
+                  ),
           ),
         ),
         if (filterCategory != null) ...[
-          const SizedBox(height: 12),
+          const SizedBox(height: KpSpace.x2),
           Align(
             alignment: Alignment.centerLeft,
             child: InputChip(
@@ -147,12 +142,12 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                 color: filterCategory.color,
                 size: 18,
               ),
-              label: Text('Filtro: ${filterCategory.name}'),
+              label: Text(filterCategory.name),
               onDeleted: widget.onClearFilter,
             ),
           ),
         ],
-        const SizedBox(height: 18),
+        const SizedBox(height: KpSpace.x3),
         if (filtered.isEmpty)
           const _EmptyTransactions()
         else
@@ -165,16 +160,16 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Padding(
-                  padding: const EdgeInsets.only(top: 12, bottom: 8),
+                  padding: const EdgeInsets.only(
+                    top: KpSpace.x2,
+                    bottom: KpSpace.x1,
+                  ),
                   child: Row(
                     children: [
                       Expanded(
                         child: Text(
                           formatDayTitle(entry.key),
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w800,
-                            color: Color(0xFF1F2937),
-                          ),
+                          style: KpText.bodyStrong,
                         ),
                       ),
                       Text(
@@ -182,8 +177,8 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                         style: TextStyle(
                           fontWeight: FontWeight.w900,
                           color: subtotal >= 0
-                              ? const Color(0xFF10B981)
-                              : const Color(0xFFEF4444),
+                              ? KpColors.success
+                              : KpColors.danger,
                         ),
                       ),
                     ],
@@ -200,11 +195,11 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                     confirmDismiss: (_) => _confirmDelete(movement),
                     background: Container(
                       alignment: Alignment.centerRight,
-                      padding: const EdgeInsets.only(right: 20),
-                      margin: const EdgeInsets.only(bottom: 10),
+                      padding: const EdgeInsets.only(right: KpSpace.x3),
+                      margin: const EdgeInsets.only(bottom: KpSpace.x1),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFEF4444),
-                        borderRadius: BorderRadius.circular(18),
+                        color: KpColors.danger,
+                        borderRadius: BorderRadius.circular(KpRadius.md),
                       ),
                       child: const Icon(
                         Icons.delete_rounded,
@@ -245,38 +240,29 @@ class _TransactionTile extends StatelessWidget {
     final isIncome = movement.type == MovementType.income;
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(18),
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 10),
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: const Color(0xFFE5E7EB)),
-        ),
+      borderRadius: BorderRadius.circular(KpRadius.md),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        margin: const EdgeInsets.only(bottom: KpSpace.x1),
+        padding: const EdgeInsets.all(KpSpace.x2),
+        decoration: kpSurface(radius: KpRadius.md),
         child: Row(
           children: [
             CategoryBadge(category: category, size: 40),
-            const SizedBox(width: 12),
+            const SizedBox(width: KpSpace.x2),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    category.name,
-                    style: const TextStyle(fontWeight: FontWeight.w800),
-                  ),
-                  const SizedBox(height: 3),
+                  Text(category.name, style: KpText.bodyStrong),
+                  const SizedBox(height: 4),
                   Text(
                     movement.note.isEmpty
                         ? formatShortDate(movement.date)
                         : movement.note,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: Color(0xFF94A3B8),
-                      fontSize: 12,
-                    ),
+                    style: KpText.label,
                   ),
                 ],
               ),
@@ -284,9 +270,7 @@ class _TransactionTile extends StatelessWidget {
             Text(
               '${isIncome ? '+' : '-'} ${formatMoney(symbol, movement.amount)}',
               style: TextStyle(
-                color: isIncome
-                    ? const Color(0xFF10B981)
-                    : const Color(0xFFEF4444),
+                color: isIncome ? KpColors.success : KpColors.danger,
                 fontWeight: FontWeight.w900,
               ),
             ),
@@ -303,21 +287,19 @@ class _EmptyTransactions extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(
-        color: const Color(0xFFF3F4F6),
-        borderRadius: BorderRadius.circular(22),
-      ),
+      padding: const EdgeInsets.all(KpSpace.x4),
+      decoration: kpSurface(color: KpColors.surfaceVariant),
       child: const Column(
         children: [
-          Icon(Icons.receipt_long_rounded, size: 48, color: Color(0xFF94A3B8)),
-          SizedBox(height: 12),
+          Icon(Icons.receipt_long_rounded, size: 48, color: KpColors.subtle),
+          SizedBox(height: KpSpace.x2),
+          Text('Sin movimientos en este periodo', style: KpText.bodyStrong),
+          SizedBox(height: KpSpace.x1),
           Text(
-            'Sin movimientos en este periodo',
-            style: TextStyle(fontWeight: FontWeight.w800),
+            'Usa Registrar para crear tu primer gasto o ingreso.',
+            textAlign: TextAlign.center,
+            style: KpText.secondary,
           ),
-          SizedBox(height: 4),
-          Text('Usa el botón + para registrar tu primer gasto o ingreso.'),
         ],
       ),
     );

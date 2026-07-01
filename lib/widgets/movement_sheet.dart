@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../design_system.dart';
 import '../models.dart';
 import '../utils.dart';
 import 'category_badge.dart';
@@ -119,9 +120,7 @@ class _MovementSheetState extends State<MovementSheet> {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Eliminar movimiento'),
-        content: const Text(
-          'Se eliminará solo del almacenamiento local de este dispositivo.',
-        ),
+        content: const Text('Se borrará de este dispositivo.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
@@ -129,6 +128,7 @@ class _MovementSheetState extends State<MovementSheet> {
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
+            style: FilledButton.styleFrom(backgroundColor: KpColors.danger),
             child: const Text('Eliminar'),
           ),
         ],
@@ -145,18 +145,23 @@ class _MovementSheetState extends State<MovementSheet> {
         .where((category) => category.type == _type)
         .toList();
     final accent = _type == MovementType.income
-        ? const Color(0xFF10B981)
-        : const Color(0xFFEF4444);
+        ? KpColors.success
+        : KpColors.danger;
     final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
 
     return Container(
       margin: EdgeInsets.only(bottom: bottomInset),
       decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
+        color: KpColors.canvas,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(KpRadius.xl)),
       ),
       child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
+        padding: const EdgeInsets.fromLTRB(
+          KpSpace.x3,
+          KpSpace.x2,
+          KpSpace.x3,
+          KpSpace.x3,
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
@@ -166,12 +171,12 @@ class _MovementSheetState extends State<MovementSheet> {
                 width: 48,
                 height: 5,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFE5E7EB),
+                  color: KpColors.border,
                   borderRadius: BorderRadius.circular(999),
                 ),
               ),
             ),
-            const SizedBox(height: 18),
+            const SizedBox(height: KpSpace.x3),
             Row(
               children: [
                 Expanded(
@@ -179,20 +184,18 @@ class _MovementSheetState extends State<MovementSheet> {
                     widget.movement == null
                         ? 'Nuevo movimiento'
                         : 'Editar movimiento',
-                    style: const TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.w900,
-                    ),
+                    style: KpText.title.copyWith(fontSize: 24),
                   ),
                 ),
                 if (widget.onDelete != null)
                   IconButton(
                     onPressed: _delete,
+                    color: KpColors.danger,
                     icon: const Icon(Icons.delete_outline_rounded),
                   ),
               ],
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: KpSpace.x2),
             SegmentedButton<MovementType>(
               segments: const [
                 ButtonSegment(
@@ -217,68 +220,64 @@ class _MovementSheetState extends State<MovementSheet> {
                 backgroundColor: WidgetStateProperty.resolveWith((states) {
                   return states.contains(WidgetState.selected)
                       ? accent
-                      : Colors.white;
+                      : KpColors.surface;
                 }),
               ),
             ),
-            const SizedBox(height: 18),
+            const SizedBox(height: KpSpace.x3),
             TextField(
               controller: _amountController,
               autofocus: widget.movement == null,
               keyboardType: const TextInputType.numberWithOptions(
                 decimal: true,
               ),
-              style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w900),
+              style: const TextStyle(
+                fontSize: 36,
+                fontWeight: FontWeight.w900,
+                letterSpacing: -0.8,
+              ),
               decoration: InputDecoration(
                 prefixText: '${widget.settings.currencySymbol} ',
                 labelText: 'Monto',
-                border: const OutlineInputBorder(
-                  borderRadius: BorderRadius.all(Radius.circular(18)),
-                ),
                 focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(18),
+                  borderRadius: BorderRadius.circular(KpRadius.md),
                   borderSide: BorderSide(color: accent, width: 2),
                 ),
               ),
             ),
-            const SizedBox(height: 20),
-            const Text(
-              'Categoría',
-              style: TextStyle(fontWeight: FontWeight.w800),
-            ),
-            const SizedBox(height: 10),
+            const SizedBox(height: KpSpace.x3),
+            const KpSectionHeader(title: 'Categoría'),
+            const SizedBox(height: KpSpace.x2),
             GridView.builder(
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               itemCount: categories.length,
               gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                 crossAxisCount: 4,
-                mainAxisSpacing: 12,
-                crossAxisSpacing: 10,
+                mainAxisSpacing: KpSpace.x1,
+                crossAxisSpacing: KpSpace.x1,
                 childAspectRatio: 0.78,
               ),
               itemBuilder: (context, index) {
                 final category = categories[index];
                 final selected = category.id == _categoryId;
                 return InkWell(
-                  borderRadius: BorderRadius.circular(18),
+                  borderRadius: BorderRadius.circular(KpRadius.md),
                   onTap: () => setState(() => _categoryId = category.id),
-                  child: Container(
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 180),
                     padding: const EdgeInsets.symmetric(vertical: 8),
                     decoration: BoxDecoration(
                       color: selected
                           ? category.color.withValues(alpha: 0.12)
-                          : Colors.transparent,
-                      borderRadius: BorderRadius.circular(18),
-                      border: selected
-                          ? Border.all(color: category.color)
-                          : null,
+                          : KpColors.surface,
+                      borderRadius: BorderRadius.circular(KpRadius.md),
                     ),
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         CategoryBadge(category: category, size: 42),
-                        const SizedBox(height: 6),
+                        const SizedBox(height: KpSpace.x1),
                         Text(
                           category.name,
                           maxLines: 1,
@@ -294,7 +293,7 @@ class _MovementSheetState extends State<MovementSheet> {
                 );
               },
             ),
-            const SizedBox(height: 18),
+            const SizedBox(height: KpSpace.x3),
             Row(
               children: [
                 Expanded(
@@ -306,18 +305,13 @@ class _MovementSheetState extends State<MovementSheet> {
                 ),
               ],
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: KpSpace.x2),
             TextField(
               controller: _noteController,
               textInputAction: TextInputAction.done,
-              decoration: const InputDecoration(
-                labelText: 'Nota opcional',
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.all(Radius.circular(18)),
-                ),
-              ),
+              decoration: const InputDecoration(labelText: 'Nota opcional'),
             ),
-            const SizedBox(height: 18),
+            const SizedBox(height: KpSpace.x3),
             SizedBox(
               width: double.infinity,
               child: FilledButton.icon(

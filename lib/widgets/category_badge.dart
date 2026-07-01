@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../design_system.dart';
 import '../models.dart';
 
 class CategoryBadge extends StatelessWidget {
@@ -23,18 +24,20 @@ class CategoryBadge extends StatelessWidget {
         height: size,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          color: category.color,
+          color: category.color.withValues(alpha: 0.14),
           boxShadow: [
             BoxShadow(
-              color: category.color.withValues(alpha: 0.24),
-              blurRadius: 14,
-              offset: const Offset(0, 8),
+              color: category.color.withValues(alpha: 0.14),
+              blurRadius: 12,
+              offset: const Offset(0, 6),
             ),
           ],
         ),
         child: Icon(
           iconForKey(category.iconKey),
-          color: Colors.white,
+          color: category.color.computeLuminance() > 0.62
+              ? KpColors.ink
+              : category.color,
           size: size * 0.48,
         ),
       ),

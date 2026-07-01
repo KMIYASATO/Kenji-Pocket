@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../design_system.dart';
 import '../models.dart';
 import '../widgets/category_badge.dart';
 
@@ -62,11 +63,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
     setState(() => _settings = updated);
     widget.onSettingsChanged(updated);
     FocusScope.of(context).unfocus();
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Configuración guardada en este dispositivo.'),
-      ),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(const SnackBar(content: Text('Preferencias guardadas.')));
   }
 
   void _toggleCategory(CategoryItem category, bool visible) {
@@ -136,7 +135,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   autofocus: true,
                   decoration: const InputDecoration(labelText: 'Nombre'),
                 ),
-                const SizedBox(height: 14),
+                const SizedBox(height: KpSpace.x2),
                 SegmentedButton<MovementType>(
                   segments: const [
                     ButtonSegment(
@@ -152,15 +151,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   onSelectionChanged: (selection) =>
                       setDialogState(() => type = selection.first),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: KpSpace.x2),
                 const Text(
                   'Color',
                   style: TextStyle(fontWeight: FontWeight.w700),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: KpSpace.x1),
                 Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
+                  spacing: KpSpace.x1,
+                  runSpacing: KpSpace.x1,
                   children: categoryPalette.map((value) {
                     final selected = value == color;
                     return InkWell(
@@ -173,22 +172,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           color: Color(value),
                           shape: BoxShape.circle,
                           border: selected
-                              ? Border.all(color: Colors.black, width: 3)
+                              ? Border.all(color: KpColors.ink, width: 3)
                               : null,
                         ),
                       ),
                     );
                   }).toList(),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: KpSpace.x2),
                 const Text(
                   'Icono',
                   style: TextStyle(fontWeight: FontWeight.w700),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: KpSpace.x1),
                 Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
+                  spacing: KpSpace.x1,
+                  runSpacing: KpSpace.x1,
                   children: customIconKeys.map((key) {
                     final selected = key == iconKey;
                     return ChoiceChip(
@@ -239,87 +238,64 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('Configuración')),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 10, 20, 36),
+        padding: const EdgeInsets.fromLTRB(
+          KpSpace.x3,
+          KpSpace.x1,
+          KpSpace.x3,
+          KpSpace.x4,
+        ),
         children: [
-          const Text(
-            'Preferencias',
-            style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900),
-          ),
-          const SizedBox(height: 12),
+          const KpSectionHeader(title: 'Preferencias'),
+          const SizedBox(height: KpSpace.x2),
           TextField(
             controller: _currencyController,
             decoration: const InputDecoration(
               labelText: 'Símbolo de moneda',
               hintText: 'S/',
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.all(Radius.circular(16)),
-              ),
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: KpSpace.x2),
           TextField(
             controller: _accountController,
-            decoration: const InputDecoration(
-              labelText: 'Nombre de cuenta',
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.all(Radius.circular(16)),
-              ),
-            ),
+            decoration: const InputDecoration(labelText: 'Nombre de cuenta'),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: KpSpace.x2),
           TextField(
             controller: _balanceController,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: const InputDecoration(
-              labelText: 'Saldo inicial',
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.all(Radius.circular(16)),
-              ),
-            ),
+            decoration: const InputDecoration(labelText: 'Saldo inicial'),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: KpSpace.x2),
           FilledButton.icon(
             onPressed: _saveSettings,
             icon: const Icon(Icons.save_rounded),
-            label: const Text('Guardar preferencias'),
+            label: const Text('Guardar'),
           ),
-          const SizedBox(height: 28),
-          Row(
-            children: [
-              const Expanded(
-                child: Text(
-                  'Categorías',
-                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900),
-                ),
-              ),
-              TextButton.icon(
-                onPressed: _addCategory,
-                icon: const Icon(Icons.add_rounded),
-                label: const Text('Crear'),
-              ),
-            ],
+          const SizedBox(height: KpSpace.x4),
+          KpSectionHeader(
+            title: 'Categorías',
+            trailing: TextButton.icon(
+              onPressed: _addCategory,
+              icon: const Icon(Icons.add_rounded),
+              label: const Text('Crear'),
+            ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: KpSpace.x1),
           ..._categories.map(
-            (category) => Card(
-              elevation: 0,
-              color: Colors.white,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(18),
-                side: const BorderSide(color: Color(0xFFE5E7EB)),
-              ),
+            (category) => Container(
+              margin: const EdgeInsets.only(bottom: KpSpace.x1),
+              decoration: kpSurface(radius: KpRadius.md),
               child: ListTile(
+                minVerticalPadding: KpSpace.x1,
                 leading: CategoryBadge(
                   category: category,
                   size: 40,
                   opacity: category.visible ? 1 : 0.35,
                 ),
-                title: Text(
-                  category.name,
-                  style: const TextStyle(fontWeight: FontWeight.w800),
-                ),
+                title: Text(category.name, style: KpText.bodyStrong),
                 subtitle: Text(
                   category.type == MovementType.income ? 'Ingreso' : 'Gasto',
+                  style: KpText.label,
                 ),
                 onTap: () => _renameCategory(category),
                 trailing: Switch(
@@ -329,14 +305,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
             ),
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: KpSpace.x3),
           _InfoCard(
             title: 'Exportar / importar',
             text:
                 'Preparado para respaldo local. No se conecta a servidores ni nube.',
             icon: Icons.ios_share_rounded,
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: KpSpace.x1),
           const _InfoCard(
             title: 'Acerca de',
             text:
@@ -363,30 +339,21 @@ class _InfoCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: const Color(0xFFF3F4F6),
-        borderRadius: BorderRadius.circular(18),
+      padding: const EdgeInsets.all(KpSpace.x2),
+      decoration: kpSurface(
+        color: KpColors.surfaceVariant,
+        radius: KpRadius.md,
       ),
       child: Row(
         children: [
-          Icon(icon, color: const Color(0xFF2563EB)),
-          const SizedBox(width: 12),
+          Icon(icon, color: KpColors.primary),
+          const SizedBox(width: KpSpace.x2),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  title,
-                  style: const TextStyle(fontWeight: FontWeight.w800),
-                ),
-                Text(
-                  text,
-                  style: const TextStyle(
-                    color: Color(0xFF64748B),
-                    fontSize: 12,
-                  ),
-                ),
+                Text(title, style: KpText.bodyStrong),
+                Text(text, style: KpText.secondary),
               ],
             ),
           ),

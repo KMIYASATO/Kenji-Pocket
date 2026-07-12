@@ -132,7 +132,10 @@ class _AuthScreenState extends State<AuthScreen> {
       return 'Email o contraseña incorrectos.';
     }
     if (lower.contains('email not confirmed')) {
-      return 'Primero confirma tu correo.';
+      return 'Primero confirma tu correo. Si no llegó, usa Reenviar confirmación.';
+    }
+    if (lower.contains('rate limit') || lower.contains('too many')) {
+      return 'Espera unos minutos antes de reenviar otro correo.';
     }
     if (lower.contains('already registered') ||
         lower.contains('already exists')) {
@@ -190,7 +193,6 @@ class _AuthScreenState extends State<AuthScreen> {
                         controller: _dniController,
                         keyboardType: TextInputType.number,
                         maxLength: 8,
-                        autofillHints: const [AutofillHints.username],
                         decoration: const InputDecoration(
                           labelText: 'DNI',
                           counterText: '',
@@ -227,12 +229,12 @@ class _AuthScreenState extends State<AuthScreen> {
                       const SizedBox(height: KpSpace.x2),
                       _Notice(text: _message!, color: KpColors.success),
                     ],
-                    if (!_isRegister && _pendingConfirmationEmail != null) ...[
+                    if (!_isRegister) ...[
                       const SizedBox(height: KpSpace.x1),
                       OutlinedButton.icon(
                         onPressed: _isLoading ? null : _resendConfirmation,
                         icon: const Icon(Icons.mark_email_unread_outlined),
-                        label: const Text('Reenviar correo'),
+                        label: const Text('Reenviar confirmación'),
                       ),
                     ],
                     const SizedBox(height: KpSpace.x3),

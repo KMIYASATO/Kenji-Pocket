@@ -21,6 +21,7 @@ class _AuthScreenState extends State<AuthScreen> {
   var _isLoading = false;
   String? _message;
   String? _error;
+  String? _pendingConfirmationEmail;
 
   @override
   void dispose() {
@@ -66,7 +67,9 @@ class _AuthScreenState extends State<AuthScreen> {
           emailRedirectTo: _redirectUrl,
         );
         setState(() {
-          _message = 'Revisa tu correo para confirmar tu cuenta.';
+          _pendingConfirmationEmail = email;
+          _message =
+              'Revisa tu correo y confirma tu cuenta. Si el link anterior falló, usa el nuevo correo reenviado desde esta pantalla.';
           _isRegister = false;
           _passwordController.clear();
         });
@@ -86,10 +89,40 @@ class _AuthScreenState extends State<AuthScreen> {
   }
 
   String get _redirectUrl {
-    if (SupabaseConfig.redirectUrl.isNotEmpty) {
-      return SupabaseConfig.redirectUrl;
+    return SupabaseConfig.authRedirectUrl;
+  }
+
+  Future<void> _resendConfirmation() async {
+    final email = _pendingConfirmationEmail ?? _emailController.text.trim();
+    if (!email.contains('@')) {
+      setState(() => _error = 'Ingresa el email que usaste para registrarte.');
+      return;
     }
-    return Uri.base.toString();
+
+    setState(() {
+      _isLoading = true;
+      _error = null;
+      _message = null;
+    });
+    try {
+      await Supabase.instance.client.auth.resend(
+        type: OtpType.signup,
+        email: email,
+        emailRedirectTo: _redirectUrl,
+      );
+      setState(() {
+        _pendingConfirmationEmail = email;
+        _message = 'Te enviamos un nuevo correo de confirmación.';
+      });
+    } on AuthException catch (error) {
+      setState(() => _error = _friendlyAuthError(error.message));
+    } catch (_) {
+      setState(
+        () => _error = 'No se pudo reenviar el correo. Intenta nuevamente.',
+      );
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
   }
 
   String _friendlyAuthError(String message) {
@@ -193,6 +226,14 @@ class _AuthScreenState extends State<AuthScreen> {
                     if (_message != null) ...[
                       const SizedBox(height: KpSpace.x2),
                       _Notice(text: _message!, color: KpColors.success),
+                    ],
+                    if (!_isRegister && _pendingConfirmationEmail != null) ...[
+                      const SizedBox(height: KpSpace.x1),
+                      OutlinedButton.icon(
+                        onPressed: _isLoading ? null : _resendConfirmation,
+                        icon: const Icon(Icons.mark_email_unread_outlined),
+                        label: const Text('Reenviar correo'),
+                      ),
                     ],
                     const SizedBox(height: KpSpace.x3),
                     FilledButton.icon(

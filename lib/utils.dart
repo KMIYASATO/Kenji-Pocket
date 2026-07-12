@@ -1,4 +1,8 @@
+import 'dart:math';
+
 import 'models.dart';
+
+final _secureRandom = Random.secure();
 
 const monthNames = <String>[
   'Enero',
@@ -60,6 +64,22 @@ String formatDayTitle(DateTime date) {
 String formatMoney(String symbol, double amount) {
   final fixed = amount.abs().toStringAsFixed(2);
   return '$symbol $fixed';
+}
+
+String formatDateOnly(DateTime date) {
+  final month = date.month.toString().padLeft(2, '0');
+  final day = date.day.toString().padLeft(2, '0');
+  return '${date.year}-$month-$day';
+}
+
+String newUuid() {
+  final bytes = List<int>.generate(16, (_) => _secureRandom.nextInt(256));
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  final hex = bytes
+      .map((byte) => byte.toRadixString(16).padLeft(2, '0'))
+      .join();
+  return '${hex.substring(0, 8)}-${hex.substring(8, 12)}-${hex.substring(12, 16)}-${hex.substring(16, 20)}-${hex.substring(20)}';
 }
 
 double signedAmount(Movement movement) {

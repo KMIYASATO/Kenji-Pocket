@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../design_system.dart';
 import '../models.dart';
+import '../utils.dart';
 import '../widgets/category_badge.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -211,7 +212,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 Navigator.pop(
                   context,
                   CategoryItem(
-                    id: 'custom_${DateTime.now().microsecondsSinceEpoch}',
+                    id: newUuid(),
                     name: controller.text.trim(),
                     type: type,
                     iconKey: iconKey,

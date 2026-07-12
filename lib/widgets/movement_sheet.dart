@@ -94,7 +94,7 @@ class _MovementSheetState extends State<MovementSheet> {
     final now = DateTime.now();
     final movement = widget.movement == null
         ? Movement(
-            id: 'movement_${now.microsecondsSinceEpoch}',
+            id: newUuid(),
             type: _type,
             amount: amount,
             categoryId: _categoryId,

@@ -4,11 +4,18 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'models.dart';
 
-class AppStore {
+abstract interface class PocketStore {
+  Future<StoredData> load();
+
+  Future<void> save(StoredData data);
+}
+
+class AppStore implements PocketStore {
   static const _movementsKey = 'kenji_pocket_movements';
   static const _categoriesKey = 'kenji_pocket_categories';
   static const _settingsKey = 'kenji_pocket_settings';
 
+  @override
   Future<StoredData> load() async {
     final prefs = await SharedPreferences.getInstance();
     final movementsText = prefs.getString(_movementsKey);
@@ -45,6 +52,7 @@ class AppStore {
     );
   }
 
+  @override
   Future<void> save(StoredData data) async {
     final prefs = await SharedPreferences.getInstance();
     await Future.wait([

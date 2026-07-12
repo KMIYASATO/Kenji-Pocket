@@ -1,17 +1,30 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'app_store.dart';
 import 'design_system.dart';
 import 'models.dart';
 import 'screens/accounts_screen.dart';
+import 'screens/auth_screen.dart';
 import 'screens/categories_screen.dart';
 import 'screens/settings_screen.dart';
 import 'screens/summary_screen.dart';
 import 'screens/transactions_screen.dart';
+import 'supabase_app_store.dart';
+import 'supabase_config.dart';
 import 'utils.dart';
 import 'widgets/movement_sheet.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  if (SupabaseConfig.isConfigured) {
+    await Supabase.initialize(
+      url: SupabaseConfig.url,
+      publishableKey: SupabaseConfig.anonKey,
+    );
+  }
   runApp(const KenjiPocketApp());
 }
 
@@ -123,26 +136,90 @@ class KenjiPocketApp extends StatelessWidget {
           ),
         ),
       ),
-      home: const KenjiPocketHome(),
+      home: SupabaseConfig.isConfigured
+          ? const AuthGate()
+          : KenjiPocketHome(store: AppStore()),
+    );
+  }
+}
+
+class AuthGate extends StatefulWidget {
+  const AuthGate({super.key});
+
+  @override
+  State<AuthGate> createState() => _AuthGateState();
+}
+
+class _AuthGateState extends State<AuthGate> {
+  late final SupabaseClient _client;
+  StreamSubscription<AuthState>? _authSubscription;
+  Session? _session;
+
+  @override
+  void initState() {
+    super.initState();
+    _client = Supabase.instance.client;
+    _session = _client.auth.currentSession;
+    _authSubscription = _client.auth.onAuthStateChange.listen((data) {
+      if (!mounted) return;
+      setState(() => _session = data.session);
+    });
+  }
+
+  @override
+  void dispose() {
+    _authSubscription?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _signOut() async {
+    await _client.auth.signOut();
+    if (mounted) setState(() => _session = null);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final session = _session;
+    if (session == null) {
+      return AuthScreen(
+        onAuthenticated: () =>
+            setState(() => _session = _client.auth.currentSession),
+      );
+    }
+
+    return KenjiPocketHome(
+      key: ValueKey(session.user.id),
+      store: SupabaseAppStore(_client),
+      userEmail: session.user.email,
+      onSignOut: _signOut,
     );
   }
 }
 
 class KenjiPocketHome extends StatefulWidget {
-  const KenjiPocketHome({super.key});
+  const KenjiPocketHome({
+    super.key,
+    required this.store,
+    this.userEmail,
+    this.onSignOut,
+  });
+
+  final PocketStore store;
+  final String? userEmail;
+  final Future<void> Function()? onSignOut;
 
   @override
   State<KenjiPocketHome> createState() => _KenjiPocketHomeState();
 }
 
 class _KenjiPocketHomeState extends State<KenjiPocketHome> {
-  final _store = AppStore();
   var _data = StoredData(
     movements: const [],
     categories: List<CategoryItem>.of(defaultCategories),
     settings: const AppSettings(),
   );
   var _isLoading = true;
+  String? _loadError;
   var _selectedIndex = 1;
   var _period = monthOnly(DateTime.now());
   String? _categoryFilterId;
@@ -154,17 +231,38 @@ class _KenjiPocketHomeState extends State<KenjiPocketHome> {
   }
 
   Future<void> _load() async {
-    final loaded = await _store.load();
-    if (!mounted) return;
     setState(() {
-      _data = loaded;
-      _isLoading = false;
+      _isLoading = true;
+      _loadError = null;
     });
+    try {
+      final loaded = await widget.store.load();
+      if (!mounted) return;
+      setState(() => _data = loaded);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _loadError = 'No se pudo cargar tu información.');
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
   }
 
-  Future<void> _save(StoredData data) async {
+  Future<bool> _save(StoredData data) async {
+    final previous = _data;
     setState(() => _data = data);
-    await _store.save(data);
+    try {
+      await widget.store.save(data);
+      return true;
+    } catch (_) {
+      if (!mounted) return false;
+      setState(() => _data = previous);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('No se pudo guardar. Revisa tu conexión.'),
+        ),
+      );
+      return false;
+    }
   }
 
   Future<void> _upsertMovement(Movement movement) async {
@@ -175,19 +273,21 @@ class _KenjiPocketHomeState extends State<KenjiPocketHome> {
     } else {
       updated[index] = movement;
     }
-    await _save(_data.copyWith(movements: updated));
+    final saved = await _save(_data.copyWith(movements: updated));
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          index == -1 ? 'Movimiento creado.' : 'Movimiento guardado.',
+    if (saved) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            index == -1 ? 'Movimiento creado.' : 'Movimiento guardado.',
+          ),
         ),
-      ),
-    );
+      );
+    }
   }
 
   Future<void> _deleteMovement(String movementId) async {
-    await _save(
+    final saved = await _save(
       _data.copyWith(
         movements: _data.movements
             .where((movement) => movement.id != movementId)
@@ -195,9 +295,11 @@ class _KenjiPocketHomeState extends State<KenjiPocketHome> {
       ),
     );
     if (!mounted) return;
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(const SnackBar(content: Text('Movimiento eliminado.')));
+    if (saved) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Movimiento eliminado.')));
+    }
   }
 
   Future<void> _updateSettings(AppSettings settings) async {
@@ -288,6 +390,42 @@ class _KenjiPocketHomeState extends State<KenjiPocketHome> {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
 
+    if (_loadError != null) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Kenji Pocket')),
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(KpSpace.x3),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(
+                  Icons.cloud_off_rounded,
+                  color: KpColors.subtle,
+                  size: 54,
+                ),
+                const SizedBox(height: KpSpace.x2),
+                Text(_loadError!, style: KpText.section),
+                const SizedBox(height: KpSpace.x2),
+                FilledButton.icon(
+                  onPressed: _load,
+                  icon: const Icon(Icons.refresh_rounded),
+                  label: const Text('Reintentar'),
+                ),
+                if (widget.onSignOut != null) ...[
+                  const SizedBox(height: KpSpace.x1),
+                  TextButton(
+                    onPressed: widget.onSignOut,
+                    child: const Text('Cerrar sesión'),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Kenji Pocket'),
@@ -297,6 +435,12 @@ class _KenjiPocketHomeState extends State<KenjiPocketHome> {
             onPressed: _openSettings,
             icon: const Icon(Icons.settings_rounded),
           ),
+          if (widget.onSignOut != null)
+            IconButton(
+              tooltip: 'Cerrar sesión',
+              onPressed: widget.onSignOut,
+              icon: const Icon(Icons.logout_rounded),
+            ),
         ],
       ),
       body: SafeArea(child: _screen()),

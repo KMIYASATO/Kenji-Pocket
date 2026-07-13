@@ -42,16 +42,23 @@ class _AuthScreenState extends State<AuthScreen> {
     });
 
     if (_isRegister && !RegExp(r'^\d{8}$').hasMatch(dni)) {
-      setState(() => _error = 'Ingresa un DNI válido de 8 dígitos.');
+      setState(
+        () => _error =
+            'Qué pasó: el DNI no tiene el formato correcto.\nQué hacer: ingresa exactamente 8 dígitos, sin espacios ni guiones.',
+      );
       return;
     }
     if (!email.contains('@')) {
-      setState(() => _error = 'Ingresa un email válido.');
+      setState(
+        () => _error =
+            'Qué pasó: el email no parece válido.\nQué hacer: escribe tu correo completo, por ejemplo nombre@correo.com.',
+      );
       return;
     }
     if (password.length < 8) {
       setState(
-        () => _error = 'La contraseña debe tener al menos 8 caracteres.',
+        () => _error =
+            'Qué pasó: la contraseña es muy corta.\nQué hacer: usa al menos 8 caracteres.',
       );
       return;
     }
@@ -84,10 +91,16 @@ class _AuthScreenState extends State<AuthScreen> {
         widget.onAuthenticated();
       }
     } on AuthException catch (error) {
-      setState(() => _error = _friendlyAuthError(error.message));
+      setState(() {
+        if (_isEmailNotConfirmed(error)) {
+          _pendingConfirmationEmail = email;
+        }
+        _error = _friendlyAuthError(error);
+      });
     } catch (_) {
       setState(
-        () => _error = 'No se pudo completar la acción. Intenta nuevamente.',
+        () => _error =
+            'Qué pasó: no se pudo completar la acción.\nQué hacer: revisa tu conexión a internet e intenta nuevamente.',
       );
     } finally {
       if (mounted) setState(() => _isLoading = false);
@@ -101,7 +114,10 @@ class _AuthScreenState extends State<AuthScreen> {
   Future<void> _resendConfirmation() async {
     final email = _pendingConfirmationEmail ?? _emailController.text.trim();
     if (!email.contains('@')) {
-      setState(() => _error = 'Ingresa el email que usaste para registrarte.');
+      setState(
+        () => _error =
+            'Qué pasó: falta el email para reenviar la confirmación.\nQué hacer: escribe el correo que usaste al registrarte.',
+      );
       return;
     }
 
@@ -122,36 +138,77 @@ class _AuthScreenState extends State<AuthScreen> {
             'Solicitamos un nuevo correo. Revisa spam/promociones y espera 1-2 minutos.';
       });
     } on AuthException catch (error) {
-      setState(() => _error = _friendlyAuthError(error.message));
+      setState(() => _error = _friendlyAuthError(error));
     } catch (_) {
       setState(
-        () => _error = 'No se pudo reenviar el correo. Intenta nuevamente.',
+        () => _error =
+            'Qué pasó: no se pudo reenviar el correo.\nQué hacer: revisa tu conexión a internet e intenta nuevamente.',
       );
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
   }
 
-  String _friendlyAuthError(String message) {
-    final lower = message.toLowerCase();
+  bool _isEmailNotConfirmed(AuthException error) {
+    final lower = _normalizedAuthError(error);
+    return lower.contains('email not confirmed') ||
+        lower.contains('email_not_confirmed') ||
+        lower.contains('not_confirmed');
+  }
+
+  String _normalizedAuthError(AuthException error) {
+    return '${error.message} ${error.code ?? ''} ${error.statusCode ?? ''}'
+        .toLowerCase();
+  }
+
+  String _friendlyAuthError(AuthException error) {
+    final lower = _normalizedAuthError(error);
     if (lower.contains('invalid login') ||
-        lower.contains('invalid credentials')) {
-      return 'Email o contraseña incorrectos.';
+        lower.contains('invalid credentials') ||
+        lower.contains('invalid_grant')) {
+      return 'Qué pasó: el email o la contraseña no coinciden.\nQué hacer: revisa que el correo y la contraseña estén escritos correctamente.';
     }
-    if (lower.contains('email not confirmed')) {
-      return 'Primero confirma tu correo. Si no llegó, usa Reenviar confirmación.';
+    if (_isEmailNotConfirmed(error)) {
+      return 'Qué pasó: tu cuenta existe, pero todavía falta confirmar tu correo.\nQué hacer: abre el correo de confirmación. Si no llegó, toca Reenviar confirmación y revisa spam/promociones.';
     }
-    if (lower.contains('rate limit') || lower.contains('too many')) {
-      return 'Espera unos minutos antes de reenviar otro correo.';
+    if (lower.contains('rate limit') ||
+        lower.contains('too many') ||
+        lower.contains('over_email_send_rate_limit') ||
+        lower.contains('over_request_rate_limit')) {
+      return 'Qué pasó: se hicieron demasiados intentos en poco tiempo.\nQué hacer: espera unos minutos antes de volver a intentar o reenviar el correo.';
     }
     if (lower.contains('already registered') ||
-        lower.contains('already exists')) {
-      return 'Este email ya está registrado.';
+        lower.contains('already exists') ||
+        lower.contains('user_already_exists')) {
+      return 'Qué pasó: este email ya está registrado.\nQué hacer: entra con tu contraseña o usa Reenviar confirmación si aún no confirmaste tu correo.';
     }
     if (lower.contains('duplicate') || lower.contains('dni')) {
-      return 'Ese DNI ya está registrado o no es válido.';
+      return 'Qué pasó: ese DNI ya está registrado o no cumple el formato requerido.\nQué hacer: verifica el número o ingresa con la cuenta asociada a ese DNI.';
     }
-    return 'No se pudo autenticar. Revisa tus datos e intenta nuevamente.';
+    if (lower.contains('weak_password') || lower.contains('weak password')) {
+      return 'Qué pasó: la contraseña no cumple los requisitos de seguridad.\nQué hacer: usa una contraseña más larga y combina letras, números o símbolos.';
+    }
+    if (lower.contains('signup_disabled') ||
+        lower.contains('signup disabled')) {
+      return 'Qué pasó: el registro de nuevas cuentas está desactivado.\nQué hacer: avísanos para habilitarlo en Supabase.';
+    }
+    if (lower.contains('otp_expired') ||
+        lower.contains('expired') ||
+        lower.contains('invalid token')) {
+      return 'Qué pasó: el enlace o código de confirmación venció o ya no es válido.\nQué hacer: toca Reenviar confirmación y usa el correo más reciente.';
+    }
+    if (lower.contains('database') || lower.contains('saving new user')) {
+      return 'Qué pasó: la cuenta se creó en Auth, pero falló guardar tu perfil.\nQué hacer: intenta nuevamente. Si se repite, avísanos para revisar la base de datos.';
+    }
+    if (lower.contains('network') ||
+        lower.contains('fetch') ||
+        lower.contains('timeout')) {
+      return 'Qué pasó: no se pudo conectar con Supabase.\nQué hacer: revisa tu internet y vuelve a intentar.';
+    }
+    if (lower.contains('500') || lower.contains('503')) {
+      return 'Qué pasó: Supabase respondió con un problema temporal del servicio.\nQué hacer: espera un momento y vuelve a intentar.';
+    }
+    return 'Qué pasó: Supabase no pudo autenticar la solicitud.\nQué hacer: revisa tus datos e intenta nuevamente. Detalle: ${error.message}';
   }
 
   @override

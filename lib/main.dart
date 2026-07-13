@@ -29,7 +29,9 @@ Future<void> main() async {
 }
 
 class KenjiPocketApp extends StatelessWidget {
-  const KenjiPocketApp({super.key});
+  const KenjiPocketApp({super.key, this.allowLocalFallback = false});
+
+  final bool allowLocalFallback;
 
   @override
   Widget build(BuildContext context) {
@@ -138,7 +140,51 @@ class KenjiPocketApp extends StatelessWidget {
       ),
       home: SupabaseConfig.isConfigured
           ? const AuthGate()
-          : KenjiPocketHome(store: AppStore()),
+          : allowLocalFallback
+          ? KenjiPocketHome(store: AppStore())
+          : const SupabaseConfigurationErrorScreen(),
+    );
+  }
+}
+
+class SupabaseConfigurationErrorScreen extends StatelessWidget {
+  const SupabaseConfigurationErrorScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: SafeArea(
+        child: Center(
+          child: Padding(
+            padding: EdgeInsets.all(KpSpace.x3),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: 460),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.cloud_off_rounded,
+                    color: KpColors.danger,
+                    size: 54,
+                  ),
+                  SizedBox(height: KpSpace.x2),
+                  Text(
+                    'No se pudo conectar con Supabase',
+                    style: KpText.section,
+                    textAlign: TextAlign.center,
+                  ),
+                  SizedBox(height: KpSpace.x1),
+                  Text(
+                    'Qué pasó: esta versión de la app se publicó sin la URL pública o la publishable key de Supabase.\nQué hacer: vuelve a publicar la app con la configuración de Supabase para que todos los datos viajen al servidor.',
+                    style: KpText.secondary,
+                    textAlign: TextAlign.center,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -239,9 +285,9 @@ class _KenjiPocketHomeState extends State<KenjiPocketHome> {
       final loaded = await widget.store.load();
       if (!mounted) return;
       setState(() => _data = loaded);
-    } catch (_) {
+    } catch (error) {
       if (!mounted) return;
-      setState(() => _loadError = 'No se pudo cargar tu información.');
+      setState(() => _loadError = _friendlyDataError(error));
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
@@ -253,16 +299,46 @@ class _KenjiPocketHomeState extends State<KenjiPocketHome> {
     try {
       await widget.store.save(data);
       return true;
-    } catch (_) {
+    } catch (error) {
       if (!mounted) return false;
       setState(() => _data = previous);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('No se pudo guardar. Revisa tu conexión.'),
-        ),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(_friendlyDataError(error))));
       return false;
     }
+  }
+
+  String _friendlyDataError(Object error) {
+    final text = error.toString().toLowerCase();
+    if (text.contains('failed to fetch') ||
+        text.contains('network') ||
+        text.contains('socket') ||
+        text.contains('timeout') ||
+        text.contains('xmlhttprequest')) {
+      return 'Qué pasó: la app no pudo conectarse con Supabase.\nQué hacer: revisa tu internet y vuelve a intentar. Si les pasa a varios usuarios, revisa que la URL pública de Supabase sea la correcta.';
+    }
+    if (text.contains('permission denied') ||
+        text.contains('row-level security') ||
+        text.contains('violates row-level security') ||
+        text.contains('42501')) {
+      return 'Qué pasó: Supabase bloqueó la operación por seguridad.\nQué hacer: revisa las políticas RLS para permitir que cada usuario lea y escriba solo sus propios datos.';
+    }
+    if (text.contains('foreign key') || text.contains('23503')) {
+      return 'Qué pasó: el movimiento apunta a una cuenta o categoría que no pertenece a tu sesión.\nQué hacer: recarga la app e intenta registrar el movimiento nuevamente.';
+    }
+    if (text.contains('duplicate') || text.contains('23505')) {
+      return 'Qué pasó: ya existe un registro con ese identificador.\nQué hacer: recarga la app e intenta nuevamente.';
+    }
+    if (text.contains('jwt') ||
+        text.contains('unauthorized') ||
+        text.contains('401')) {
+      return 'Qué pasó: tu sesión venció o no es válida.\nQué hacer: cierra sesión e ingresa nuevamente.';
+    }
+    if (text.contains('500') || text.contains('503')) {
+      return 'Qué pasó: Supabase tuvo un problema temporal.\nQué hacer: espera un momento y vuelve a intentar.';
+    }
+    return 'Qué pasó: no se pudo sincronizar la información con Supabase.\nQué hacer: intenta nuevamente. Si se repite, revisa la configuración de Supabase y las políticas RLS.';
   }
 
   Future<void> _upsertMovement(Movement movement) async {

@@ -9,7 +9,7 @@ void main() {
   ) async {
     SharedPreferences.setMockInitialValues({});
 
-    await tester.pumpWidget(const KenjiPocketApp());
+    await tester.pumpWidget(const KenjiPocketApp(allowLocalFallback: true));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
 

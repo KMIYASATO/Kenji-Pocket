@@ -60,16 +60,22 @@ class _AuthScreenState extends State<AuthScreen> {
     try {
       final auth = Supabase.instance.client.auth;
       if (_isRegister) {
-        await auth.signUp(
+        final response = await auth.signUp(
           email: email,
           password: password,
           data: {'dni': dni},
           emailRedirectTo: _redirectUrl,
         );
+
+        if (response.session != null) {
+          widget.onAuthenticated();
+          return;
+        }
+
         setState(() {
           _pendingConfirmationEmail = email;
           _message =
-              'Revisa tu correo y confirma tu cuenta. Si el link anterior falló, usa el nuevo correo reenviado desde esta pantalla.';
+              'Cuenta creada. Revisa spam/promociones y confirma tu correo. Si no llega en 1-2 minutos, usa Reenviar confirmación.';
           _isRegister = false;
           _passwordController.clear();
         });
@@ -112,7 +118,8 @@ class _AuthScreenState extends State<AuthScreen> {
       );
       setState(() {
         _pendingConfirmationEmail = email;
-        _message = 'Te enviamos un nuevo correo de confirmación.';
+        _message =
+            'Solicitamos un nuevo correo. Revisa spam/promociones y espera 1-2 minutos.';
       });
     } on AuthException catch (error) {
       setState(() => _error = _friendlyAuthError(error.message));
